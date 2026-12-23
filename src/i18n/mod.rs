@@ -119,11 +119,30 @@ impl Choice {
     pub fn set(&mut self, lang: Lang) {
         self.lang = lang;
         if let Some(file) = &self.file {
-            if let Some(folder) = file.parent() {
-                let _ = fs::create_dir_all(folder);
+            if let Some(folder) = file.parent()
+                && let Err(error) = fs::create_dir_all(folder)
+            {
+                eprintln!("sklad: could not create {}: {error}", folder.display());
             }
-            let _ = fs::write(file, lang.code());
+            if let Err(error) = fs::write(file, lang.code()) {
+                eprintln!("sklad: could not save language to {}: {error}", file.display());
+            }
         }
+    }
+}
+
+/// Picks the East Slavic grammatical plural form for a count (Ukrainian and Russian).
+pub(super) fn slavic_plural<'a>(count: i64, one: &'a str, few: &'a str, many: &'a str) -> &'a str {
+    let tens = count % 100;
+    let units = count % 10;
+    if (11..=14).contains(&tens) {
+        many
+    } else if units == 1 {
+        one
+    } else if (2..=4).contains(&units) {
+        few
+    } else {
+        many
     }
 }
 

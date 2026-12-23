@@ -1,22 +1,7 @@
 //! The Ukrainian catalogue.
 
-use super::{DateStyle, Text};
+use super::{DateStyle, Text, slavic_plural as plural};
 use crate::model::{Section, SourceKind};
-
-/// Picks the Ukrainian form for a count: 1 день, 2 дні, 5 днів.
-fn plural<'a>(count: i64, one: &'a str, few: &'a str, many: &'a str) -> &'a str {
-    let tens = count % 100;
-    let units = count % 10;
-    if (11..=14).contains(&tens) {
-        many
-    } else if units == 1 {
-        one
-    } else if (2..=4).contains(&units) {
-        few
-    } else {
-        many
-    }
-}
 
 fn section(section: Section) -> &'static str {
     match section {

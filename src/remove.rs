@@ -352,7 +352,9 @@ pub fn run_streaming(spec: &Spec) -> Receiver<Event> {
         ];
         let status = child.wait();
         for reader in readers.into_iter().flatten() {
-            let _ = reader.join();
+            if reader.join().is_err() {
+                eprintln!("sklad: output reader thread panicked");
+            }
         }
         let outcome = match status {
             Ok(status) => outcome_of(status.code(), program),
