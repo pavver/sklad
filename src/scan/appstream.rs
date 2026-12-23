@@ -56,15 +56,15 @@ fn language_of(tag: &BytesStart<'_>, language: &str) -> Lang {
     let attribute = tag
         .attributes()
         .flatten()
-        .find(|attribute| attribute.key.as_ref() == b"xml:lang");
+        .find(|attribute| attribute.key.as_ref() == "xml:lang");
     match attribute {
         None => Lang::Plain,
-        Some(attribute) if attribute.value.as_ref() == language.as_bytes() => Lang::Local,
+        Some(attribute) if attribute.value.as_ref() == language => Lang::Local,
         Some(_) => Lang::Foreign,
     }
 }
 
-fn attribute_is(tag: &BytesStart<'_>, key: &[u8], value: &[u8]) -> bool {
+fn attribute_is(tag: &BytesStart<'_>, key: &str, value: &str) -> bool {
     tag.attributes()
         .flatten()
         .any(|attribute| attribute.key.as_ref() == key && attribute.value.as_ref() == value)
@@ -84,17 +84,17 @@ enum Field {
 impl Field {
     /// The field an element opens, from its name and where it sits: `path` holds the elements
     /// around it, the root first.
-    fn of(tag: &BytesStart<'_>, name: &[u8], path: &[Vec<u8>]) -> Option<Field> {
+    fn of(tag: &BytesStart<'_>, name: &str, path: &[String]) -> Option<Field> {
         let depth = path.len();
-        let in_description = || path.iter().any(|outer| outer == b"description");
+        let in_description = || path.iter().any(|outer| outer == "description");
         match name {
-            b"summary" if depth == 1 => Some(Field::Summary),
-            b"p" if in_description() && depth <= 3 => Some(Field::Paragraph),
-            b"li" if in_description() => Some(Field::ListEntry),
-            b"project_license" if depth == 1 => Some(Field::License),
-            b"url" if depth == 1 && attribute_is(tag, b"type", b"homepage") => Some(Field::Homepage),
-            b"name" if path.last().is_some_and(|parent| parent == b"developer") => Some(Field::Developer),
-            b"developer_name" if depth == 1 => Some(Field::Developer),
+            "summary" if depth == 1 => Some(Field::Summary),
+            "p" if in_description() && depth <= 3 => Some(Field::Paragraph),
+            "li" if in_description() => Some(Field::ListEntry),
+            "project_license" if depth == 1 => Some(Field::License),
+            "url" if depth == 1 && attribute_is(tag, "type", "homepage") => Some(Field::Homepage),
+            "name" if path.last().is_some_and(|parent| parent == "developer") => Some(Field::Developer),
+            "developer_name" if depth == 1 => Some(Field::Developer),
             _ => None,
         }
     }
@@ -104,7 +104,7 @@ impl Field {
 struct Open {
     field: Field,
     lang: Lang,
-    tag: Vec<u8>,
+    tag: String,
 }
 
 /// What the reading has gathered so far.
@@ -146,7 +146,7 @@ impl Gathered {
 /// Where the reading is: the elements around it, the field being collected and its text.
 struct Reading<'a> {
     language: &'a str,
-    path: Vec<Vec<u8>>,
+    path: Vec<String>,
     open: Option<Open>,
     buffer: String,
     gathered: Gathered,
@@ -154,7 +154,7 @@ struct Reading<'a> {
 
 impl Reading<'_> {
     fn start(&mut self, tag: &BytesStart<'_>) {
-        let name = tag.name().as_ref().to_vec();
+        let name = tag.name().as_ref().to_owned();
         if self.open.is_none()
             && let Some(field) = Field::of(tag, &name, &self.path)
         {
@@ -173,7 +173,7 @@ impl Reading<'_> {
         self.buffer.push_str(text);
     }
 
-    fn end(&mut self, name: &[u8]) {
+    fn end(&mut self, name: &str) {
         self.path.pop();
         if let Some(closed) = self.open.take_if(|open| open.tag == name) {
             let text = self.buffer.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -194,9 +194,9 @@ pub fn parse(xml: &str, language: &str) -> Option<Metainfo> {
     loop {
         match reader.read_event().ok()? {
             Event::Start(tag) => reading.start(&tag),
-            Event::Text(text) if reading.open.is_some() => reading.text(&text.decode().ok()?),
+            Event::Text(text) if reading.open.is_some() => reading.text(&text.into_inner()),
             Event::GeneralRef(entity) if reading.open.is_some() => {
-                let name = entity.decode().ok()?;
+                let name = entity.into_inner();
                 reading.text(quick_xml::escape::resolve_xml_entity(&name).unwrap_or_default());
             }
             Event::End(tag) => reading.end(tag.name().as_ref()),

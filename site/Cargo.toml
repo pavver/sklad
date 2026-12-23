@@ -11,7 +11,7 @@ publish = false
 
 [dependencies]
 operator-ui = { git = "https://github.com/pavver/operator-design-system", rev = "65712c51230acba7399b8ae412f6c9658932999f" }
-leptos = { version = "0.8.22", features = ["csr"] }
+leptos = { version = "0.8.23", features = ["csr"] }
 console_error_panic_hook = "0.1.7"
 web-sys = { version = "0.3.107", features = ["Document", "Element", "Location", "MediaQueryList", "Window"] }
 

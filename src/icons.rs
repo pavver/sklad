@@ -168,7 +168,12 @@ pub fn decode(path: &Path) -> Option<Decoded> {
 }
 
 fn decode_svg(bytes: &[u8]) -> Option<Decoded> {
-    let tree = resvg::usvg::Tree::from_data(bytes, &resvg::usvg::Options::default()).ok()?;
+    let tree = resvg::usvg::Tree::from_data(
+        bytes,
+        &resvg::usvg::Options::default(),
+        &resvg::usvg::Resolvers::default(),
+    )
+    .ok()?;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(DECODED_SIZE, DECODED_SIZE)?;
     let source = tree.size();
     let scale = DECODED_SIZE as f32 / source.width().max(source.height());

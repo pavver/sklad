@@ -105,7 +105,12 @@ impl Icon {
 
 /// Renders an SVG document into a square of `pixels`, RGBA with premultiplied alpha.
 pub fn rasterise(svg: &str, pixels: u32) -> Option<ColorImage> {
-    let tree = resvg::usvg::Tree::from_data(svg.as_bytes(), &resvg::usvg::Options::default()).ok()?;
+    let tree = resvg::usvg::Tree::from_data(
+        svg.as_bytes(),
+        &resvg::usvg::Options::default(),
+        &resvg::usvg::Resolvers::default(),
+    )
+    .ok()?;
     rasterise_tree(&tree, pixels, pixels)
 }
 
@@ -222,7 +227,7 @@ mod tests {
         ];
         for icon in all {
             let image = rasterise(&icon.svg(), 32);
-            let inked = image.is_some_and(|image| image.pixels.iter().any(|pixel| pixel.a() > 0));
+            let inked = image.is_some_and(|image| image.pixels().iter().any(|pixel| pixel.a() > 0));
             assert!(inked, "{} is empty", icon.name());
         }
     }

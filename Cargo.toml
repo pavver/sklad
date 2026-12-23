@@ -11,16 +11,16 @@ keywords = ["arch-linux", "debian", "pacman", "apt", "uninstaller"]
 categories = ["gui", "os::linux-apis"]
 
 [dependencies]
-eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "wayland", "wgpu", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "wayland", "wgpu", "x11"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
-resvg = "0.45"
-rusqlite = { version = "0.37", features = ["bundled"] }
-quick-xml = "0.38"
+resvg = "0.51"
+rusqlite = { version = "0.44", features = ["bundled"] }
+quick-xml = "0.43"
 serde_json = "1"
 operator-ui-tokens = { git = "https://github.com/pavver/operator-design-system", rev = "65712c51230acba7399b8ae412f6c9658932999f" }
 
 [dev-dependencies]
-egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 
 [lints.rust]
 dead_code = "deny"

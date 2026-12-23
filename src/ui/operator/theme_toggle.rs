@@ -134,10 +134,14 @@ pub fn theme_toggle(ui: &mut Ui, id: Id, dark: bool, label: &str, palette: &Pale
         .as_ref()
         .is_none_or(|cache| cache.svg != svg || cache.pixels != pixels);
     if stale {
-        let texture = resvg::usvg::Tree::from_data(svg.as_bytes(), &resvg::usvg::Options::default())
-            .ok()
-            .and_then(|tree| icon::rasterise_tree(&tree, pixels[0], pixels[1]))
-            .map(|image| ctx.load_texture("theme toggle", image, TextureOptions::LINEAR));
+        let texture = resvg::usvg::Tree::from_data(
+            svg.as_bytes(),
+            &resvg::usvg::Options::default(),
+            &resvg::usvg::Resolvers::default(),
+        )
+        .ok()
+        .and_then(|tree| icon::rasterise_tree(&tree, pixels[0], pixels[1]))
+        .map(|image| ctx.load_texture("theme toggle", image, TextureOptions::LINEAR));
         cache = Some(ToggleCache { svg, pixels, texture });
     }
     if let Some(cache) = &cache
@@ -179,7 +183,14 @@ mod tests {
                 night,
                 &palette,
             );
-            assert!(resvg::usvg::Tree::from_data(svg.as_bytes(), &resvg::usvg::Options::default()).is_ok());
+            assert!(
+                resvg::usvg::Tree::from_data(
+                    svg.as_bytes(),
+                    &resvg::usvg::Options::default(),
+                    &resvg::usvg::Resolvers::default(),
+                )
+                .is_ok()
+            );
         }
     }
 }

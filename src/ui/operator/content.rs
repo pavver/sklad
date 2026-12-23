@@ -62,7 +62,7 @@ const GLYPH_SHARE: f32 = 0.6;
 pub fn avatar(ui: &Ui, rect: Rect, id: &str, name: &str, picture: Picture<'_>, palette: &Palette) {
     let painter = ui.painter();
     if let Picture::Ready(texture) = picture {
-        let size = texture.size_vec2();
+        let size = texture.resolution_vec2();
         let scale = (rect.width() / size.x).max(rect.height() / size.y);
         let shown = rect.size() / (size * scale);
         let uv = Rect::from_center_size(pos2(0.5, 0.5), shown);
