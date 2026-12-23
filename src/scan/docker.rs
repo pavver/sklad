@@ -63,19 +63,7 @@ pub fn parse_size(text: &str) -> Option<u64> {
         .unwrap_or(text.len());
     let (number, unit) = text.split_at(digits);
     let number: f64 = number.parse().ok()?;
-    Some((number * scale(unit)?).round() as u64)
-}
-
-/// How many bytes one of a Docker size unit holds.
-fn scale(unit: &str) -> Option<f64> {
-    match unit {
-        "B" | "" => Some(1.0),
-        "kB" | "KB" => Some(1e3),
-        "MB" => Some(1e6),
-        "GB" => Some(1e9),
-        "TB" => Some(1e12),
-        _ => None,
-    }
+    Some((number * super::decimal_size_scale(unit)?).round() as u64)
 }
 
 /// Days since 1970-01-01 of a civil date, after Howard Hinnant's `days_from_civil`.

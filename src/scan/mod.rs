@@ -31,6 +31,18 @@ use manual::manual_items;
 use package::Package;
 use sources::{cargo_items, flatpak_items, package_item, steam_items};
 
+/// Byte multiplier for decimal size units printed by tools such as Docker and Flatpak.
+fn decimal_size_scale(unit: &str) -> Option<f64> {
+    match unit {
+        "" | "B" | "bytes" => Some(1.0),
+        "kB" | "KB" => Some(1e3),
+        "MB" => Some(1e6),
+        "GB" => Some(1e9),
+        "TB" => Some(1e12),
+        _ => None,
+    }
+}
+
 /// Looks up every name the side bar may ask for.
 fn theme_icons(icons: &IconIndex) -> HashMap<&'static str, PathBuf> {
     Section::APPS

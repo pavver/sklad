@@ -15,23 +15,12 @@ pub struct Entry {
     pub runtime: bool,
 }
 
-fn unit_scale(unit: &str) -> Option<f64> {
-    match unit {
-        "B" | "bytes" => Some(1.0),
-        "kB" | "KB" => Some(1e3),
-        "MB" => Some(1e6),
-        "GB" => Some(1e9),
-        "TB" => Some(1e12),
-        _ => None,
-    }
-}
-
 /// `423.6 MB` -> bytes. Flatpak prints decimal units and may separate them with a no-break space.
 pub fn parse_size(text: &str) -> Option<u64> {
     let clean = text.replace('\u{a0}', " ").replace(',', ".");
     let mut words = clean.split_whitespace();
     let number: f64 = words.next()?.parse().ok()?;
-    let scale = unit_scale(words.next().unwrap_or("B"))?;
+    let scale = super::decimal_size_scale(words.next().unwrap_or("B"))?;
     Some((number * scale) as u64)
 }
 
