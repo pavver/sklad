@@ -15,19 +15,23 @@ pub struct Entry {
     pub runtime: bool,
 }
 
+fn unit_scale(unit: &str) -> Option<f64> {
+    match unit {
+        "B" | "bytes" => Some(1.0),
+        "kB" | "KB" => Some(1e3),
+        "MB" => Some(1e6),
+        "GB" => Some(1e9),
+        "TB" => Some(1e12),
+        _ => None,
+    }
+}
+
 /// `423.6 MB` -> bytes. Flatpak prints decimal units and may separate them with a no-break space.
 pub fn parse_size(text: &str) -> Option<u64> {
     let clean = text.replace('\u{a0}', " ").replace(',', ".");
     let mut words = clean.split_whitespace();
     let number: f64 = words.next()?.parse().ok()?;
-    let scale = match words.next().unwrap_or("B") {
-        "B" | "bytes" => 1.0,
-        "kB" | "KB" => 1e3,
-        "MB" => 1e6,
-        "GB" => 1e9,
-        "TB" => 1e12,
-        _ => return None,
-    };
+    let scale = unit_scale(words.next().unwrap_or("B"))?;
     Some((number * scale) as u64)
 }
 
@@ -68,5 +72,17 @@ mod tests {
         assert_eq!(entries[0].scope, FlatpakScope::User);
         assert_eq!(entries[0].size, Some(423_600_000));
         assert!(!entries[0].runtime && entries[1].runtime);
+    }
+
+    #[test]
+    fn parse_size_handles_all_units_and_rejects_unknown() {
+        assert_eq!(parse_size("512"), Some(512));
+        assert_eq!(parse_size("12 B"), Some(12));
+        assert_eq!(parse_size("12 bytes"), Some(12));
+        assert_eq!(parse_size("2,5 kB"), Some(2_500));
+        assert_eq!(parse_size("3 KB"), Some(3_000));
+        assert_eq!(parse_size("1.5 TB"), Some(1_500_000_000_000));
+        assert_eq!(parse_size("10 PB"), None);
+        assert_eq!(parse_size("not-a-size"), None);
     }
 }

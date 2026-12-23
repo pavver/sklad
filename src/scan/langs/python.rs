@@ -41,16 +41,22 @@ pub fn parse_metadata(text: &str) -> Option<PythonPackage> {
 
 /// One header into the package. `UNKNOWN` means the field was left out.
 pub(super) fn read_header(package: &mut PythonPackage, key: &str, value: String) {
-    let known = value != "UNKNOWN";
     match key {
         "Name" => package.name = value,
         "Version" => package.version = value,
-        "Summary" if known => package.summary = value,
-        "License" if known => package.license = Some(value),
-        "Home-page" if known => package.homepage = Some(value),
         "Project-URL" => package.homepage = project_homepage(&value).or(package.homepage.take()),
-        "Author" if known => package.author = Some(value),
         "Author-email" if package.author.is_none() => package.author = author_name(&value),
+        _ if value != "UNKNOWN" => read_known_header(package, key, value),
+        _ => {}
+    }
+}
+
+fn read_known_header(package: &mut PythonPackage, key: &str, value: String) {
+    match key {
+        "Summary" => package.summary = value,
+        "License" => package.license = Some(value),
+        "Home-page" => package.homepage = Some(value),
+        "Author" => package.author = Some(value),
         _ => {}
     }
 }
@@ -158,5 +164,55 @@ pub(super) fn pip_items(places: &Places, owned: &Owned, text: &Text, out: &mut S
                     .push(python_item(record, package, Removal::Unavailable { reason }));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn metadata_headers_ignore_unknown_and_fall_back_to_author_email() {
+        let meta = "\
+Name: demo
+Version: 1.2.3
+Summary: UNKNOWN
+License: MIT
+Home-page: https://old.example
+Project-URL: Homepage, https://new.example
+Author: UNKNOWN
+Author-email: Ada Lovelace <ada@example.org>
+
+body ignored
+";
+        let pkg = parse_metadata(meta);
+        assert_eq!(
+            pkg,
+            Some(PythonPackage {
+                name: "demo".to_owned(),
+                version: "1.2.3".to_owned(),
+                summary: String::new(),
+                license: Some("MIT".to_owned()),
+                homepage: Some("https://new.example".to_owned()),
+                author: Some("Ada Lovelace".to_owned()),
+            })
+        );
+    }
+
+    #[test]
+    fn metadata_keeps_explicit_author_over_author_email() {
+        let meta = "\
+Name: demo
+Version: 0.1.0
+Summary: Useful tool
+Author: Grace Hopper
+Author-email: Someone Else <other@example.org>
+";
+        let pkg = parse_metadata(meta);
+        assert_eq!(
+            pkg.as_ref().and_then(|p| p.author.as_deref()),
+            Some("Grace Hopper")
+        );
+        assert_eq!(pkg.as_ref().map(|p| p.summary.as_str()), Some("Useful tool"));
     }
 }

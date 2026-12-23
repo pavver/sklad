@@ -85,16 +85,29 @@ impl Field {
     /// The field an element opens, from its name and where it sits: `path` holds the elements
     /// around it, the root first.
     fn of(tag: &BytesStart<'_>, name: &str, path: &[String]) -> Option<Field> {
-        let depth = path.len();
+        if path.len() == 1 {
+            Self::top_level(tag, name)
+        } else {
+            Self::nested(name, path)
+        }
+    }
+
+    fn top_level(tag: &BytesStart<'_>, name: &str) -> Option<Field> {
+        match name {
+            "summary" => Some(Field::Summary),
+            "project_license" => Some(Field::License),
+            "url" if attribute_is(tag, "type", "homepage") => Some(Field::Homepage),
+            "developer_name" => Some(Field::Developer),
+            _ => None,
+        }
+    }
+
+    fn nested(name: &str, path: &[String]) -> Option<Field> {
         let in_description = || path.iter().any(|outer| outer == "description");
         match name {
-            "summary" if depth == 1 => Some(Field::Summary),
-            "p" if in_description() && depth <= 3 => Some(Field::Paragraph),
+            "p" if in_description() && path.len() <= 3 => Some(Field::Paragraph),
             "li" if in_description() => Some(Field::ListEntry),
-            "project_license" if depth == 1 => Some(Field::License),
-            "url" if depth == 1 && attribute_is(tag, "type", "homepage") => Some(Field::Homepage),
             "name" if path.last().is_some_and(|parent| parent == "developer") => Some(Field::Developer),
-            "developer_name" if depth == 1 => Some(Field::Developer),
             _ => None,
         }
     }
@@ -255,5 +268,12 @@ mod tests {
         let xml = "<component><description><p>Plain &amp; simple</p></description></component>";
         let info = parse(xml, "uk").unwrap_or_default();
         assert_eq!(info.description.as_deref(), Some("Plain & simple"));
+    }
+
+    #[test]
+    fn legacy_developer_name_is_read() {
+        let xml = "<component><developer_name>GNOME</developer_name></component>";
+        let info = parse(xml, "en").unwrap_or_default();
+        assert_eq!(info.developer.as_deref(), Some("GNOME"));
     }
 }
